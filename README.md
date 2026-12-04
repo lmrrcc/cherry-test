@@ -340,7 +340,7 @@ defaults:
     memory: 4g
     pids: 1024
     shm_size: 256m
-    timeout: 30m             # per package phase; default 1800s
+    timeout: 30m             # per package phase; no limit when absent
     workspace: ro            # ro | rw
     writable:
       - prices/generated
@@ -469,7 +469,7 @@ Tests never start containers. `#[cherry_test(scope = "checkout")]`, `@CherryTest
 
 Both export the usual `CHERRY_TEST_{PROJECT}_{SERVICE}_HOST`, `_PORT` and `_URL` (`_URL` only for `kind: http`, the default) and list the scopes in `CHERRY_TEST_SCOPE_PROVISIONED`; `TestEnv` and `env.project(...).db(...)` read them, and the test process starts nothing for those scopes. A test run outside Cherry Test starts the image services itself, with published ports, as it starts Compose stacks.
 
-`health.exec` runs in the service container until it exits with status 0; `tcp: true`, the default, waits for a socket listening on the port. A service that does not start, stops, or is not healthy within `timeout` (default 60s) fails the job before its tests run, with the reason in the job's diagnostics and the service's output in `sidecar-<project>-<service>.log` beside the job's logs. Unknown keys are rejected; `env`, `tmpfs`, `mounts`, `pull` and a health probe apply only to services with `image`.
+`health.exec` runs in the service container until it exits with status 0; `tcp: true`, the default, waits for a socket listening on the port. A service that does not start, stops, or is not healthy within `timeout` fails the job before its tests run (without `timeout` the job waits until the service is healthy or stops), with the reason in the job's diagnostics and the service's output in `sidecar-<project>-<service>.log` beside the job's logs. Unknown keys are rejected; `env`, `tmpfs`, `mounts`, `pull` and a health probe apply only to services with `image`.
 
 ### Mocks and real dependencies
 

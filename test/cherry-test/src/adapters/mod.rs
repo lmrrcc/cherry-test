@@ -138,7 +138,7 @@ pub fn invoke(
     let timeout = match (config, &request.container) {
         (Some(config), _) => config.timeout_secs,
         (None, Some(spec)) => spec.timeout_secs,
-        (None, None) => 1800,
+        (None, None) => None,
     };
     let stop = request.container.as_ref().map(|spec| {
         command.env(container::OWNER_PID_ENV, container::owner_pid().to_string());

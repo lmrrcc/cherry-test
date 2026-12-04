@@ -736,7 +736,7 @@ mod tests {
         let mut config = AdapterConfig {
             command: "shop-adapter".into(),
             args: Vec::new(),
-            timeout_secs: 60,
+            timeout_secs: Some(60),
             isolate: false,
         };
         assert_eq!(

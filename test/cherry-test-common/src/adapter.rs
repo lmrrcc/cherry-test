@@ -20,8 +20,9 @@ pub struct AdapterConfig {
     pub command: String,
     #[serde(default)]
     pub args: Vec<String>,
-    #[serde(default = "default_timeout")]
-    pub timeout_secs: u64,
+    /// Seconds the adapter may run. Without it the adapter takes the time it takes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<u64>,
     /// The adapter runs only the tests a request names in `select`, so failed tests can be rerun alone.
     #[serde(default, skip_serializing_if = "is_false")]
     pub isolate: bool,
@@ -29,10 +30,6 @@ pub struct AdapterConfig {
 
 fn is_false(value: &bool) -> bool {
     !*value
-}
-
-pub fn default_timeout() -> u64 {
-    1800
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

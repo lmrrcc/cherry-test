@@ -8,7 +8,7 @@ use anyhow::{bail, Context, Result};
 use cherry_test_common::adapter::{AdapterRequest, ExecutionMode};
 use cherry_test_common::container::{
     normalize_path as normalize, BindMount, CacheVolume, ContainerConfig, ContainerSpec,
-    NetworkMode, SeedMode, WorkspaceAccess, WritableMount, DEFAULT_TIMEOUT_SECS,
+    NetworkMode, SeedMode, WorkspaceAccess, WritableMount,
 };
 pub use cherry_test_common::container::{
     sanitize_name, JOB_LABEL, OWNER_PID_ENV, PID_LABEL, RUN_LABEL, SERVICE_LABEL,
@@ -167,7 +167,7 @@ pub fn resolve(
         pids: config.pids,
         shm_size,
         tmpfs,
-        timeout_secs: config.timeout.map_or(DEFAULT_TIMEOUT_SECS, |t| t.0),
+        timeout_secs: config.timeout.map(|t| t.0),
         workspace: config.workspace.unwrap_or_default(),
         mount_root,
         outputs: vec![request.output.clone()],
@@ -761,7 +761,7 @@ mod tests {
         assert_eq!(spec.cap_drop, ["ALL"]);
         assert!(spec.no_new_privileges);
         assert!(!spec.read_only_root);
-        assert_eq!(spec.timeout_secs, 1800);
+        assert_eq!(spec.timeout_secs, None);
         assert_eq!(spec.workspace, WorkspaceAccess::Ro);
         assert_eq!(spec.mount_root, root);
         assert_eq!(

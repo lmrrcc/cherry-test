@@ -9,12 +9,6 @@ use anyhow::{bail, Result};
 use serde::de::{self, Deserializer, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
-/// Seconds a container tool invocation may run when `timeout` is not configured.
-pub const DEFAULT_TIMEOUT_SECS: u64 = 1800;
-
-/// Seconds an image service may take to become healthy when `health.timeout` is not configured.
-pub const DEFAULT_HEALTH_TIMEOUT_SECS: u64 = 60;
-
 /// Label that carries the run id of every container Cherry Test starts.
 pub const RUN_LABEL: &str = "cherry-test.run";
 /// Label that carries the `project/package/phase` key of the job, or `scope/<name>` for a scope's services.
@@ -409,7 +403,8 @@ pub struct ContainerSpec {
     pub pids: Option<u64>,
     pub shm_size: Option<String>,
     pub tmpfs: Vec<String>,
-    pub timeout_secs: u64,
+    /// Seconds a tool invocation may run. Without it the invocation takes the time it takes.
+    pub timeout_secs: Option<u64>,
     pub workspace: WorkspaceAccess,
     pub mount_root: PathBuf,
     pub outputs: Vec<PathBuf>,
@@ -452,7 +447,8 @@ pub struct SidecarService {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct HealthCheck {
     pub exec: Vec<String>,
-    pub timeout_secs: u64,
+    /// Seconds the service may take to become healthy. Without it the job waits until the service is healthy or stops.
+    pub timeout_secs: Option<u64>,
 }
 
 /// A fresh per-job host directory mounted over a workspace path.

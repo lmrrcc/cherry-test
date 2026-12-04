@@ -60,7 +60,7 @@ Service coverage requires instrumentation and collection in the adapter or servi
 
 ## Container settings
 
-Without a `container:` block, container execution keeps its original behavior: the checkout is mounted read-write at `/workspace`, the container uses the default network, and the timeout is 1800 seconds. A block under `defaults` or under a package turns on hardened execution for built-in adapters. A package block overrides the defaults block field by field. A list or map in the package block replaces the whole value from the defaults block. Unknown keys are rejected.
+Without a `container:` block, container execution keeps its original behavior: the checkout is mounted read-write at `/workspace`, the container uses the default network, and there is no timeout. A block under `defaults` or under a package turns on hardened execution for built-in adapters. A package block overrides the defaults block field by field. A list or map in the package block replaces the whole value from the defaults block. Unknown keys are rejected.
 
 ```yaml
 defaults:
@@ -116,7 +116,7 @@ projects:
 | `read_only_root` | `false` | Makes the image filesystem read-only. List the paths that need writes in `tmpfs`. |
 | `cpus`, `memory`, `pids`, `shm_size` | not set | `--cpus`, `--memory`, `--pids-limit`, and `--shm-size`. |
 | `tmpfs` | `[]` | Absolute container paths mounted as tmpfs, such as `/tmp` or `/run:size=16m`. |
-| `timeout` | `1800s` | Limit for each package phase: seconds, or a value such as `90s`, `30m`, or `2h`. |
+| `timeout` | none | Limit for each package phase: seconds, or a value such as `90s`, `30m`, or `2h`. Without it a phase takes the time it takes. |
 | `workspace` | `ro` | Mount mode of the checkout at `/workspace`: `ro` or `rw`. |
 | `writable` | `[]` | Workspace-relative directories that the job may write. Each one is replaced by a fresh directory for that job, `<run>/jobs/<project>/<package>/<phase>/w/<path>`. With `seed: copy`, the current contents are copied in first. The checkout itself is not changed. |
 | `mounts` | `[]` | Extra bind mounts: `source`, optional `target`, and `read_only` (default `true`). A relative `source` starts at the configuration root and may point outside it. Without `target`, the source keeps its position relative to `/workspace`: `../shared-fixtures` next to the checkout is mounted at `/shared-fixtures`. Sources more than one level above the checkout need a `target`. |

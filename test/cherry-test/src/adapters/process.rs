@@ -41,16 +41,17 @@ pub fn install_cancellation() -> Result<()> {
 use anyhow::{bail, Context, Result};
 use cherry_test_common::adapter::{AdapterRequest, ExecutionMode};
 
-pub fn capture(command: Command, prefix: &Path, timeout: u64, group: bool) -> Result<bool> {
+pub fn capture(command: Command, prefix: &Path, timeout: Option<u64>, group: bool) -> Result<bool> {
     capture_with(command, prefix, timeout, group, None)
 }
 
 /// Like [`capture`], and calls `stop` first when the timeout expires or the run is cancelled,
 /// so that work the process started elsewhere, such as a container, ends with it.
+/// Without a timeout the process takes the time it takes: only cancelling the run stops it.
 pub fn capture_with(
     mut command: Command,
     prefix: &Path,
-    timeout: u64,
+    timeout: Option<u64>,
     group: bool,
     stop: Option<&dyn Fn()>,
 ) -> Result<bool> {
@@ -71,7 +72,8 @@ pub fn capture_with(
         if let Some(status) = child.try_wait()? {
             return Ok(status.success());
         }
-        if cancelled() || start.elapsed() >= Duration::from_secs(timeout) {
+        let expired = timeout.is_some_and(|secs| start.elapsed() >= Duration::from_secs(secs));
+        if cancelled() || expired {
             if let Some(stop) = stop {
                 stop();
             }
@@ -101,10 +103,11 @@ pub fn capture_with(
                 child.kill()?;
             }
             child.wait()?;
-            bail!(
-                "test process cancelled or exceeded {timeout}s; see {}",
-                prefix.display()
-            );
+            let reason = match timeout {
+                Some(secs) => format!("cancelled or exceeded {secs}s"),
+                None => "cancelled".to_string(),
+            };
+            bail!("test process {reason}; see {}", prefix.display());
         }
         std::thread::sleep(Duration::from_millis(25));
     }
@@ -177,7 +180,7 @@ pub fn run(request: &AdapterRequest, program: &str, args: &[String], label: &str
         cmd
     };
     command.stdin(Stdio::null());
-    capture(command, &request.output.join(label), 1800, false)
+    capture(command, &request.output.join(label), None, false)
 }
 
 pub fn strings(values: &[&str]) -> Vec<String> {
@@ -195,8 +198,16 @@ mod tests {
         fn names_the_program_that_could_not_start() {
             let logs = tempfile::tempdir().unwrap();
             let command = Command::new("cherry-test-missing-runner");
-            let error = capture(command, &logs.path().join("tests"), 5, false).unwrap_err();
+            let error = capture(command, &logs.path().join("tests"), Some(5), false).unwrap_err();
             assert!(format!("{error:#}").contains("`cherry-test-missing-runner`"));
+        }
+
+        #[test]
+        fn runs_to_the_end_without_a_timeout() {
+            let logs = tempfile::tempdir().unwrap();
+            let mut command = Command::new("sh");
+            command.args(["-c", "exit 0"]);
+            assert!(capture(command, &logs.path().join("tests"), None, false).unwrap());
         }
     }
 }

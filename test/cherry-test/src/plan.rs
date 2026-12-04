@@ -689,7 +689,7 @@ pub(crate) mod tests {
         assert_eq!(db.name, format!("{}-shop-db", spec.name));
         assert_eq!(db.pull, cherry_test_common::container::PullPolicy::Never);
         assert_eq!(db.health.exec, ["pg_isready"]);
-        assert_eq!(db.health.timeout_secs, 60);
+        assert_eq!(db.health.timeout_secs, None);
         let mut env = cherry_test_core::Environment::new();
         crate::runner::extend_with_provisioned(&mut env, job);
         assert_eq!(

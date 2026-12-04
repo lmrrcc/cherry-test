@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{bail, Context, Result};
 use cherry_test_common::container::{
     normalize_path, sanitize_name, BindMount, HealthCheck, NetworkMode, PullPolicy, SidecarService,
-    SidecarSpec, DEFAULT_HEALTH_TIMEOUT_SECS, JOB_LABEL, PID_LABEL, RUN_LABEL, SERVICE_LABEL,
+    SidecarSpec, JOB_LABEL, PID_LABEL, RUN_LABEL, SERVICE_LABEL,
 };
 
 use crate::config::{ServiceConfig, ServiceHealth, WorkspaceConfig};
@@ -113,7 +113,7 @@ pub fn resolve_service(
             .collect(),
         health: HealthCheck {
             exec,
-            timeout_secs: timeout.unwrap_or(DEFAULT_HEALTH_TIMEOUT_SECS),
+            timeout_secs: timeout,
         },
     }
 }
@@ -320,6 +320,7 @@ fn start_container(env: &Environment, argv: &[String], what: &str) -> Result<()>
 }
 
 /// Polls `service` until its health check passes, it stops, its timeout expires or `cancelled` says so.
+/// Without a timeout the service takes the time it takes.
 pub fn wait_healthy(
     env: &Environment,
     service: &SidecarService,
@@ -331,7 +332,7 @@ pub fn wait_healthy(
         "image service `{}/{}` ({})",
         service.project, service.service, service.image
     );
-    let deadline = Instant::now() + Duration::from_secs(service.health.timeout_secs);
+    let start = Instant::now();
     loop {
         if cancelled() {
             bail!("cancelled while waiting for {label}");
@@ -361,7 +362,11 @@ pub fn wait_healthy(
                 log_path(logs, service).display()
             );
         }
-        if Instant::now() >= deadline {
+        let expired = service
+            .health
+            .timeout_secs
+            .filter(|secs| start.elapsed() >= Duration::from_secs(*secs));
+        if let Some(limit) = expired {
             let detail = if service.health.exec.is_empty() {
                 format!("nothing listens on 127.0.0.1:{}", service.port)
             } else {
@@ -373,8 +378,7 @@ pub fn wait_healthy(
                 }
             };
             bail!(
-                "{label} did not become healthy within {}s: {detail}; see {}",
-                service.health.timeout_secs,
+                "{label} did not become healthy within {limit}s: {detail}; see {}",
                 log_path(logs, service).display()
             );
         }
@@ -560,7 +564,7 @@ mod tests {
             }],
             health: HealthCheck {
                 exec: vec!["pg_isready".into(), "-h".into(), "127.0.0.1".into()],
-                timeout_secs: 60,
+                timeout_secs: Some(60),
             },
         }
     }
