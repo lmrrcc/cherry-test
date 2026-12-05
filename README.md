@@ -165,7 +165,7 @@ Running `cherry-test` without an existing configuration also creates one and sta
 
 ### Try the bundled sample
 
-The `app/mini` submodule combines Rust services, a database, and TypeScript packages, including React and Vue examples.
+The `app/mini` submodule combines Rust services, a database, and TypeScript packages, including React and Vue examples. [Mini-Discord](app/mini/mini-discord/README.md) also lives in that repository; prepare its isolated test image using its instructions before including it in a full sample run.
 
 From this repository's root:
 
