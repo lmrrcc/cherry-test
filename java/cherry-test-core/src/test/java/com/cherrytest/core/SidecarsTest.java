@@ -41,7 +41,7 @@ class SidecarsTest {
                 new TreeMap<>(Map.of("POSTGRES_PASSWORD", "test")),
                 List.of("/var/lib/postgresql/data"),
                 List.of(new BindMount(Path.of("/repo/fixtures/sql"), "/docker-entrypoint-initdb.d", true)),
-                new HealthCheck(exec, 60));
+                new HealthCheck(exec, 60L));
     }
 
     /**

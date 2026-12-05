@@ -338,8 +338,7 @@ public final class TestItConfig {
                     new AdapterConfig(
                             YamlValues.requiredString(map, "command", path),
                             YamlValues.stringList(map, "args", path),
-                            YamlValues.unsignedOr(
-                                    map, "timeout_secs", path, Long.MAX_VALUE, AdapterConfig.DEFAULT_TIMEOUT_SECS),
+                            YamlValues.optionalUnsigned(map, "timeout_secs", path, Long.MAX_VALUE),
                             YamlValues.boolOr(map, "isolate", path, false)));
         });
         return adapters;

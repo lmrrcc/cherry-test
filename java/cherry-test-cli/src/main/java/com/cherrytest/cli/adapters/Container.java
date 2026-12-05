@@ -10,7 +10,6 @@ import com.cherrytest.common.container.ContainerConfig;
 import com.cherrytest.common.container.ContainerEnvConfig;
 import com.cherrytest.common.container.ContainerLabels;
 import com.cherrytest.common.container.ContainerSpec;
-import com.cherrytest.common.container.Durations;
 import com.cherrytest.common.container.MountConfig;
 import com.cherrytest.common.container.NetworkMode;
 import com.cherrytest.common.container.PullPolicy;
@@ -206,7 +205,7 @@ public final class Container {
                 config.pids(),
                 shmSize,
                 tmpfs,
-                timeout == null ? Durations.DEFAULT_TIMEOUT_SECS : timeout,
+                timeout,
                 workspace == null ? WorkspaceAccess.RO : workspace,
                 mountRoot,
                 List.of(request.output()),

@@ -24,7 +24,9 @@ public final class ConfigWriter {
             List<Map.Entry<String, SerdeYamlWriter.Node>> fields = new ArrayList<>();
             fields.add(entry("command", scalar(adapter.getValue().command())));
             fields.add(entry("args", strings(adapter.getValue().args())));
-            fields.add(entry("timeout_secs", scalar(adapter.getValue().timeoutSecs())));
+            if (adapter.getValue().timeoutSecs() != null) {
+                fields.add(entry("timeout_secs", scalar(adapter.getValue().timeoutSecs())));
+            }
             adapters.add(entry(adapter.getKey(), new SerdeYamlWriter.Mapping(fields)));
         }
         root.add(entry("adapters", new SerdeYamlWriter.Mapping(adapters)));

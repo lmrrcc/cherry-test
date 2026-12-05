@@ -28,7 +28,7 @@ public record ContainerSpec(
         @Nullable Long pids,
         @Nullable String shmSize,
         List<String> tmpfs,
-        long timeoutSecs,
+        @Nullable Long timeoutSecs,
         WorkspaceAccess workspace,
         Path mountRoot,
         List<Path> outputs,

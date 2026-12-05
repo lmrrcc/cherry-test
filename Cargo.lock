@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "cherry-test"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "anyhow",
  "cargo_metadata",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "cherry-test-common"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "anyhow",
  "serde",
@@ -195,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "cherry-test-core"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "anyhow",
  "cherry-test-common",
@@ -213,7 +213,7 @@ dependencies = [
 
 [[package]]
 name = "cherry-test-macros"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -2,7 +2,6 @@ package com.cherrytest.core;
 
 import com.cherrytest.common.container.BindMount;
 import com.cherrytest.common.container.ContainerLabels;
-import com.cherrytest.common.container.Durations;
 import com.cherrytest.common.container.HealthCheck;
 import com.cherrytest.common.container.NetworkMode;
 import com.cherrytest.common.container.PullPolicy;
@@ -120,7 +119,7 @@ public final class Sidecars {
                 config.env(),
                 config.tmpfs(),
                 mounts,
-                new HealthCheck(exec, timeout == null ? Durations.DEFAULT_HEALTH_TIMEOUT_SECS : timeout));
+                new HealthCheck(exec, timeout));
     }
 
     /**
@@ -308,8 +307,8 @@ public final class Sidecars {
             Path logs,
             BooleanSupplier cancelled) {
         String label = describe(service);
-        long deadline = System.nanoTime()
-                + Duration.ofSeconds(service.health().timeoutSecs()).toNanos();
+        Long limit = service.health().timeoutSecs();
+        long start = System.nanoTime();
         while (true) {
             if (cancelled.getAsBoolean()) {
                 throw new AnyhowError("cancelled while waiting for " + label);
@@ -327,7 +326,8 @@ public final class Sidecars {
             if (status.equals("exited") || status.equals("dead") || !state.success()) {
                 throw new AnyhowError(label + " stopped before it became healthy; see " + logPath(logs, service));
             }
-            if (System.nanoTime() - deadline >= 0) {
+            if (limit != null
+                    && System.nanoTime() - start >= Duration.ofSeconds(limit).toNanos()) {
                 String detail;
                 if (service.health().exec().isEmpty()) {
                     detail = "nothing listens on 127.0.0.1:" + service.port();
@@ -338,8 +338,8 @@ public final class Sidecars {
                             ? "`" + command + "` keeps failing"
                             : "`" + command + "` keeps failing: " + last;
                 }
-                throw new AnyhowError(label + " did not become healthy within "
-                        + service.health().timeoutSecs() + "s: " + detail + "; see " + logPath(logs, service));
+                throw new AnyhowError(label + " did not become healthy within " + limit + "s: " + detail + "; see "
+                        + logPath(logs, service));
             }
             try {
                 Thread.sleep(PROBE_INTERVAL);

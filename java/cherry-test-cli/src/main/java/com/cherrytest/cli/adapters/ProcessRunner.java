@@ -76,16 +76,18 @@ public final class ProcessRunner {
         SignalCancellation.install(List.of("INT", "TERM"), () -> CANCELLED.set(true));
     }
 
-    public static boolean capture(Spec spec, Path prefix, long timeoutSeconds, boolean group) {
+    /** Without a timeout the process takes the time it takes: only cancelling the run stops it. */
+    public static boolean capture(Spec spec, Path prefix, @Nullable Long timeoutSeconds, boolean group) {
         return capture(spec, prefix, timeoutSeconds, group, null);
     }
 
     /**
-     * Like {@link #capture(Spec, Path, long, boolean)}, and runs {@code stop} first when the timeout
+     * Like {@link #capture(Spec, Path, Long, boolean)}, and runs {@code stop} first when the timeout
      * expires or the run is cancelled, so that work the process started elsewhere, such as a
      * container, ends with it.
      */
-    public static boolean capture(Spec spec, Path prefix, long timeoutSeconds, boolean group, @Nullable Runnable stop) {
+    public static boolean capture(
+            Spec spec, Path prefix, @Nullable Long timeoutSeconds, boolean group, @Nullable Runnable stop) {
         Path parent = prefix.getParent();
         if (parent == null) {
             throw new AnyhowError("log directory");
@@ -99,7 +101,7 @@ public final class ProcessRunner {
     }
 
     private static boolean captureGroup(
-            Spec spec, Path prefix, Path stdout, Path stderr, long timeoutSeconds, @Nullable Runnable stop) {
+            Spec spec, Path prefix, Path stdout, Path stderr, @Nullable Long timeoutSeconds, @Nullable Runnable stop) {
         Map<String, String> environment =
                 spec.environment() == null ? ProcessEnvironment.snapshot() : new LinkedHashMap<>(spec.environment());
         environment.putAll(spec.environmentOverrides());
@@ -134,7 +136,7 @@ public final class ProcessRunner {
             if (!status.running()) {
                 return status.success();
             }
-            if (cancelled() || elapsedSeconds(start) >= timeoutSeconds) {
+            if (cancelled() || expired(start, timeoutSeconds)) {
                 if (stop != null) {
                     stop.run();
                 }
@@ -151,14 +153,14 @@ public final class ProcessRunner {
                         sleep(GRACE_POLL_MILLIS);
                     }
                 }
-                throw new AnyhowError("test process cancelled or exceeded " + timeoutSeconds + "s; see " + prefix);
+                throw new AnyhowError("test process " + stopReason(timeoutSeconds) + "; see " + prefix);
             }
             sleep(POLL_MILLIS);
         }
     }
 
     private static boolean captureChild(
-            Spec spec, Path prefix, Path stdout, Path stderr, long timeoutSeconds, @Nullable Runnable stop) {
+            Spec spec, Path prefix, Path stdout, Path stderr, @Nullable Long timeoutSeconds, @Nullable Runnable stop) {
         ProcessBuilder builder = new ProcessBuilder();
         Map<String, String> environment = builder.environment();
         if (spec.environment() == null) {
@@ -193,7 +195,7 @@ public final class ProcessRunner {
             if (!process.isAlive()) {
                 return exitValue(process) == 0;
             }
-            if (cancelled() || elapsedSeconds(start) >= timeoutSeconds) {
+            if (cancelled() || expired(start, timeoutSeconds)) {
                 if (stop != null) {
                     stop.run();
                 }
@@ -205,7 +207,7 @@ public final class ProcessRunner {
                     process.destroyForcibly();
                 }
                 waitFor(process);
-                throw new AnyhowError("test process cancelled or exceeded " + timeoutSeconds + "s; see " + prefix);
+                throw new AnyhowError("test process " + stopReason(timeoutSeconds) + "; see " + prefix);
             }
             sleep(POLL_MILLIS);
         }
@@ -238,6 +240,14 @@ public final class ProcessRunner {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static boolean expired(long startNanos, @Nullable Long timeoutSeconds) {
+        return timeoutSeconds != null && elapsedSeconds(startNanos) >= timeoutSeconds;
+    }
+
+    private static String stopReason(@Nullable Long timeoutSeconds) {
+        return timeoutSeconds == null ? "cancelled" : "cancelled or exceeded " + timeoutSeconds + "s";
     }
 
     private static double elapsedSeconds(long startNanos) {
@@ -335,7 +345,7 @@ public final class ProcessRunner {
         } else {
             spec = new Spec(program, arguments, request.env(), request.cwd(), null);
         }
-        return capture(spec, request.output().resolve(label), 1800, false);
+        return capture(spec, request.output().resolve(label), null, false);
     }
 
     public static List<String> strings(String... values) {

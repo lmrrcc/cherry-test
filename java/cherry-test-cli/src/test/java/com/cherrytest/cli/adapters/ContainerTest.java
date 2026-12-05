@@ -125,7 +125,7 @@ class ContainerTest {
         assertThat(spec.capDrop()).containsExactly("ALL");
         assertThat(spec.noNewPrivileges()).isTrue();
         assertThat(spec.readOnlyRoot()).isFalse();
-        assertThat(spec.timeoutSecs()).isEqualTo(1800);
+        assertThat(spec.timeoutSecs()).isNull();
         assertThat(spec.workspace()).isEqualTo(WorkspaceAccess.RO);
         assertThat(spec.mountRoot()).isEqualTo(root);
         assertThat(spec.outputs())

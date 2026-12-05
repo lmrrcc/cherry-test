@@ -167,9 +167,7 @@ public final class Adapters {
             throw new AnyhowError(RustIoError.display(exception), null);
         }
         Path prefix = request.output().resolve("adapter");
-        long timeout = config != null
-                ? config.timeoutSecs()
-                : container != null ? container.timeoutSecs() : AdapterConfig.DEFAULT_TIMEOUT_SECS;
+        Long timeout = config != null ? config.timeoutSecs() : container != null ? container.timeoutSecs() : null;
         Runnable stop = container == null ? null : () -> Container.kill(container.name());
         boolean success = ProcessRunner.capture(spec.withEnvironment(environment), prefix, timeout, true, stop);
         Path stdout = RustPath.withExtension(prefix, "stdout");

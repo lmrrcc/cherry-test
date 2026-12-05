@@ -110,6 +110,11 @@ final class YamlValues {
         return value == null ? fallback : unsigned(value, path + name, maximum);
     }
 
+    static @Nullable Long optionalUnsigned(Map<String, Object> map, String name, String path, long maximum) {
+        Object value = field(map, name);
+        return value == null ? null : unsigned(value, path + name, maximum);
+    }
+
     static @Nullable Path optionalPath(Map<String, Object> map, String name, String path) {
         String value = optionalString(map, name, path);
         return value == null ? null : Path.of(value);

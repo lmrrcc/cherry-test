@@ -143,10 +143,10 @@ class IsolationTest {
     @Test
     void registered_adapters_opt_in_with_select_or_stay_inconclusive() {
         AdapterRequest request = request(Path.of("/work"), "functional");
-        AdapterConfig config = new AdapterConfig("shop-adapter", List.of(), 60, false);
+        AdapterConfig config = new AdapterConfig("shop-adapter", List.of(), 60L, false);
         assertThat(Isolation.narrow("shop", config, request, failed("checkout")))
                 .isEqualTo(new Isolation.Narrowing.Unsupported("adapter `shop` does not declare `isolate: true`"));
-        AdapterConfig optedIn = new AdapterConfig("shop-adapter", List.of(), 60, true);
+        AdapterConfig optedIn = new AdapterConfig("shop-adapter", List.of(), 60L, true);
         assertThat(Isolation.narrow("shop", optedIn, request, failed("checkout")))
                 .isEqualTo(new Isolation.Narrowing.Select(List.of("checkout")));
         for (String adapter : List.of("gradle", "cmake", "playwright", "command")) {

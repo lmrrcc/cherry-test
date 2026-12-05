@@ -94,7 +94,7 @@ public final class AdapterJson {
         putNullable(node, "shm_size", spec.shmSize());
         ArrayNode tmpfs = node.putArray("tmpfs");
         spec.tmpfs().forEach(tmpfs::add);
-        node.put("timeout_secs", spec.timeoutSecs());
+        putNullable(node, "timeout_secs", spec.timeoutSecs());
         node.put("workspace", spec.workspace().wireName());
         node.put("mount_root", spec.mountRoot().toString());
         ArrayNode outputs = node.putArray("outputs");
@@ -158,7 +158,7 @@ public final class AdapterJson {
             ObjectNode health = entry.putObject("health");
             ArrayNode exec = health.putArray("exec");
             service.health().exec().forEach(exec::add);
-            health.put("timeout_secs", service.health().timeoutSecs());
+            putNullable(health, "timeout_secs", service.health().timeoutSecs());
         }
         return node;
     }
@@ -209,9 +209,17 @@ public final class AdapterJson {
                     env,
                     tmpfs,
                     mounts,
-                    new HealthCheck(exec, requiredU64(health, "timeout_secs", -1L))));
+                    new HealthCheck(exec, nullableU64(health, "timeout_secs", -1L))));
         }
         return new SidecarSpec(stringValue(required(node, "holder")), services);
+    }
+
+    private static void putNullable(ObjectNode node, String field, @Nullable Long value) {
+        if (value == null) {
+            node.putNull(field);
+        } else {
+            node.put(field, value);
+        }
     }
 
     private static void putNullable(ObjectNode node, String field, @Nullable String value) {
@@ -279,7 +287,7 @@ public final class AdapterJson {
                 pidsNode == null || pidsNode.isNull() ? null : u64(pidsNode, -1L),
                 optionalString(node, "shm_size"),
                 tmpfs,
-                requiredU64(node, "timeout_secs", -1L),
+                nullableU64(node, "timeout_secs", -1L),
                 WorkspaceAccess.fromWire(stringValue(required(node, "workspace"))),
                 Path.of(stringValue(required(node, "mount_root"))),
                 outputs,
@@ -510,6 +518,11 @@ public final class AdapterJson {
 
     private static long requiredU64(JsonNode node, String field, long maximum) {
         return u64(required(node, field), maximum);
+    }
+
+    private static @Nullable Long nullableU64(JsonNode node, String field, long maximum) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : u64(value, maximum);
     }
 
     private static long optionalU64(JsonNode node, String field, long maximum, long fallback) {

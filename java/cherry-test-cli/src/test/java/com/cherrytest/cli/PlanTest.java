@@ -182,7 +182,7 @@ class PlanTest {
         assertThat(db.name()).isEqualTo(spec.name() + "-shop-db");
         assertThat(db.pull()).isEqualTo(PullPolicy.NEVER);
         assertThat(db.health().exec()).containsExactly("pg_isready");
-        assertThat(db.health().timeoutSecs()).isEqualTo(60);
+        assertThat(db.health().timeoutSecs()).isNull();
         Map<String, String> environment = new TreeMap<>(RustOrdering.STRING_ORDER);
         Runner.extendWithProvisioned(environment, job);
         assertThat(environment)
