@@ -49,7 +49,7 @@ public final class Adapters {
                 ObjectNode node = NODES.objectNode();
                 ArrayNode execution = node.putArray("execution");
                 execution.add("local");
-                if (!name.equals("pitest")) execution.add("container");
+                execution.add("container");
                 node.put("name", name);
                 ArrayNode operations = node.putArray("operations");
                 operations.add("describe");

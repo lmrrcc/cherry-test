@@ -189,6 +189,7 @@ public record Plan(List<PhasePlan> phases) {
                 output,
                 Runner.phaseExecution(
                         phase,
+                        adapter,
                         packageConfig.execution(),
                         options.config().defaults().execution()),
                 Runner.phaseCollectsCoverage(phase, options.coverage()),

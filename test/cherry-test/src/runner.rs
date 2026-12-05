@@ -522,10 +522,11 @@ pub(crate) fn phase_adapter<'a>(
 
 pub(crate) fn phase_execution(
     phase: &str,
+    adapter: &str,
     configured: Option<ExecutionMode>,
     default_mode: ExecutionMode,
 ) -> ExecutionMode {
-    if host_command_phase(phase) {
+    if host_command_phase(phase) && adapter != "pitest" {
         ExecutionMode::Local
     } else {
         configured.unwrap_or(default_mode)
@@ -596,7 +597,7 @@ mod tests {
     }
 
     #[test]
-    fn mutation_runs_pitest_for_jvm_packages_locally_and_skips_coverage() {
+    fn mutation_runs_pitest_where_the_package_runs_and_skips_coverage() {
         let package = PackageConfig {
             adapter: Some("maven".into()),
             execution: Some(ExecutionMode::Container),
@@ -620,11 +621,25 @@ mod tests {
         assert_eq!(phase_adapter("unit", None, &node), "vitest");
         assert_eq!(phase_adapter("mutation", None, &node), "command");
         assert_eq!(
-            phase_execution("mutation", package.execution, ExecutionMode::Container),
+            phase_execution(
+                "mutation",
+                "pitest",
+                package.execution,
+                ExecutionMode::Local
+            ),
+            ExecutionMode::Container
+        );
+        assert_eq!(
+            phase_execution(
+                "mutation",
+                "command",
+                package.execution,
+                ExecutionMode::Container
+            ),
             ExecutionMode::Local
         );
         assert_eq!(
-            phase_execution("unit", package.execution, ExecutionMode::Local),
+            phase_execution("unit", "maven", package.execution, ExecutionMode::Local),
             ExecutionMode::Container
         );
         assert!(!phase_collects_coverage("mutation", true));

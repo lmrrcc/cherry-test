@@ -564,7 +564,7 @@ For packages using `adapter: maven` or `adapter: gradle`, a normal Cherry Test r
 
 In CI, fetch the configured baseline ref and enough history to resolve its merge base with `HEAD` in each tested repository, including submodules.
 
-Cherry Test compiles the project and maps each changed file to its compiled classes, including nested classes, Kotlin file facades, and multiple classes in one file. It supplies exact class targets to PIT using temporary build configuration; it does not permanently edit the project's POM or Gradle build. A working local JDK and Maven/Gradle toolchain are required, even when ordinary test phases run in containers. PIT dependencies are downloaded through the build tool. Keep the mutation working directory beside the selected build manifest; wrappers are also discovered in ancestor directories.
+Cherry Test compiles the project and maps each changed file to its compiled classes, including nested classes, Kotlin file facades, and multiple classes in one file. It supplies exact class targets to PIT using temporary build configuration; it does not permanently edit the project's POM or Gradle build. PIT runs where the package's ordinary phases run: in the package's container when it has one, otherwise with the local JDK and Maven/Gradle toolchain. PIT dependencies are downloaded through the build tool, so a container without network needs them in the build tool's cache or offline repository. Keep the mutation working directory beside the selected build manifest; wrappers are also discovered in ancestor directories.
 
 ```yaml
 defaults:

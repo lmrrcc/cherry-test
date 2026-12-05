@@ -2,6 +2,7 @@ package com.cherrytest.cli.adapters;
 
 import com.cherrytest.common.adapter.AdapterRequest;
 import com.cherrytest.common.adapter.AdapterResponse;
+import com.cherrytest.common.adapter.ExecutionMode;
 import com.cherrytest.common.gitdiff.GitDiff;
 import com.cherrytest.common.process.CommandOutput;
 import com.cherrytest.common.process.SystemCommand;
@@ -47,9 +48,7 @@ public final class Pitest {
 
     public static AdapterResponse run(AdapterRequest request) {
         try {
-            if (!request.phase().equals("mutation")
-                    || request.execution() != com.cherrytest.common.adapter.ExecutionMode.LOCAL)
-                throw new AnyhowError("PIT requires a local mutation phase");
+            if (!request.phase().equals("mutation")) throw new AnyhowError("PIT requires a mutation phase");
             if (Files.exists(request.output().resolve("mutation.json"))
                     || Files.exists(request.output().resolve("pit-reports")))
                 throw new AnyhowError("PIT output directory already contains mutation results");
@@ -555,15 +554,9 @@ public final class Pitest {
         Element build = child(root, "build");
         for (Element node : XmlNodes.children(build, "directory", "outputDirectory", "testOutputDirectory"))
             build.removeChild(node);
-        append(build, "directory", request.output().resolve("build").toString());
-        append(
-                build,
-                "outputDirectory",
-                request.output().resolve("build/classes").toString());
-        append(
-                build,
-                "testOutputDirectory",
-                request.output().resolve("build/test-classes").toString());
+        append(build, "directory", outputPath(request, "build"));
+        append(build, "outputDirectory", outputPath(request, "build/classes"));
+        append(build, "testOutputDirectory", outputPath(request, "build/test-classes"));
         Element plugins = child(build, "plugins");
         Element plugin = XmlNodes.children(plugins, "plugin").stream()
                 .filter(Pitest::isPitPlugin)
@@ -603,10 +596,7 @@ public final class Pitest {
         formats.setAttribute("combine.self", "override");
         append(formats, "param", "XML");
         append(formats, "param", "HTML");
-        append(
-                configuration,
-                "reportsDirectory",
-                request.output().resolve("pit-reports").toString());
+        append(configuration, "reportsDirectory", outputPath(request, "pit-reports"));
         append(configuration, "timestampedReports", "false");
         append(configuration, "failWhenNoMutations", "true");
         append(configuration, "crossModule", "false");
@@ -654,12 +644,19 @@ public final class Pitest {
         return args;
     }
 
-    private static void writeGradleSettings(AdapterRequest request, Path settings, List<String> classes)
-            throws IOException {
+    private static String outputPath(AdapterRequest request, String name) {
+        return ProcessRunner.mapped(request, request.output().resolve(name).toString());
+    }
+
+    static void writeGradleSettings(AdapterRequest request, Path settings, List<String> classes) throws IOException {
         ObjectNode node = NODES.objectNode();
-        node.put("project", request.cwd().toRealPath().toString());
-        node.put("build", request.output().resolve("build").toString());
-        node.put("report", request.output().resolve("pit-reports").toString());
+        node.put(
+                "project",
+                request.execution() == ExecutionMode.CONTAINER
+                        ? ProcessRunner.mapped(request, request.cwd().toString())
+                        : request.cwd().toRealPath().toString());
+        node.put("build", outputPath(request, "build"));
+        node.put("report", outputPath(request, "pit-reports"));
         var targets = node.putArray("classes");
         classes.forEach(targets::add);
         Files.writeString(settings, SerdeJsonWriter.compact(node), StandardCharsets.UTF_8);

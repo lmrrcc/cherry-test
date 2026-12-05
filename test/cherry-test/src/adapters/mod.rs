@@ -28,12 +28,7 @@ pub fn cli(args: AdapterCli) -> Result<i32> {
     }
     let response = match args.operation.as_str() {
         "describe" => {
-            let execution = if args.name == "pitest" {
-                vec!["local"]
-            } else {
-                vec!["local", "container"]
-            };
-            serde_json::json!({"protocol": PROTOCOL_VERSION, "name": args.name, "operations": ["describe", "discover", "run"], "execution": execution})
+            serde_json::json!({"protocol": PROTOCOL_VERSION, "name": args.name, "operations": ["describe", "discover", "run"], "execution": ["local", "container"]})
         }
         "discover" => {
             let mut input = String::new();

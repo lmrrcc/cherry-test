@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{bail, ensure, Context, Result};
-use cherry_test_common::adapter::{AdapterRequest, AdapterResponse};
+use cherry_test_common::adapter::{AdapterRequest, AdapterResponse, ExecutionMode};
 use serde::{Deserialize, Serialize};
 
 use super::{formats, process};
@@ -252,10 +252,6 @@ pub fn run(request: &AdapterRequest) -> Result<AdapterResponse> {
         request.phase == "mutation",
         "PIT supports only the mutation phase"
     );
-    ensure!(
-        request.execution == cherry_test_common::adapter::ExecutionMode::Local,
-        "PIT mutation requires local JVM tools"
-    );
     std::fs::create_dir_all(&request.output)?;
     ensure!(
         !request.output.join("mutation.json").exists()
@@ -409,6 +405,10 @@ fn wrapper(request: &AdapterRequest, name: &str, fallback: &str) -> String {
     fallback.into()
 }
 
+fn output_path(request: &AdapterRequest, name: &str) -> String {
+    process::mapped(request, &request.output.join(name).to_string_lossy())
+}
+
 fn xml_escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
@@ -520,7 +520,7 @@ fn maven_pom(
     let document = roxmltree::Document::parse(&content)?;
     let root = document.root_element();
     let content = content.as_str();
-    let build = xml_escape(&request.output.join("build").to_string_lossy());
+    let build = xml_escape(&output_path(request, "build"));
     let outputs = format!("<directory>{build}</directory><outputDirectory>{build}/classes</outputDirectory><testOutputDirectory>{build}/test-classes</testOutputDirectory>");
     let mut output = if let Some(node) = root.children().find(|node| node.has_tag_name("build")) {
         maven_extend_xml(
@@ -536,7 +536,7 @@ fn maven_pom(
         .iter()
         .map(|target| format!("<param>{}</param>", xml_escape(target)))
         .collect::<String>();
-    let reports = xml_escape(&request.output.join("pit-reports").to_string_lossy());
+    let reports = xml_escape(&output_path(request, "pit-reports"));
     let document = roxmltree::Document::parse(&output)?;
     let existing_executions: BTreeSet<_> = document
         .root_element()
@@ -736,6 +736,16 @@ fn maven(
     Ok((process::run(request, &program, &args, "mutation")?, targets))
 }
 
+fn gradle_settings(request: &AdapterRequest, targets: &[String]) -> Result<serde_json::Value> {
+    let project = match request.execution {
+        ExecutionMode::Container => process::mapped(request, &request.cwd.to_string_lossy()),
+        ExecutionMode::Local => request.cwd.canonicalize()?.to_string_lossy().into_owned(),
+    };
+    Ok(
+        serde_json::json!({"project":project,"build":output_path(request, "build"),"reports":output_path(request, "pit-reports"),"targets":targets}),
+    )
+}
+
 fn gradle(
     request: &AdapterRequest,
     extra: &[String],
@@ -747,9 +757,7 @@ fn gradle(
     let write_settings = |targets: Vec<String>| -> Result<()> {
         std::fs::write(
             &settings,
-            serde_json::to_vec(
-                &serde_json::json!({"project":request.cwd.canonicalize()?,"build":request.output.join("build"),"reports":request.output.join("pit-reports"),"targets":targets}),
-            )?,
+            serde_json::to_vec(&gradle_settings(request, &targets)?)?,
         )?;
         Ok(())
     };
@@ -1080,7 +1088,7 @@ mod tests {
             manifest: root.join("pom.xml"),
             cwd: root.into(),
             output: root.join("out"),
-            execution: cherry_test_common::adapter::ExecutionMode::Local,
+            execution: ExecutionMode::Local,
             coverage: false,
             strict: true,
             args: Vec::new(),
@@ -1092,6 +1100,21 @@ mod tests {
             container: None,
             select: None,
         }
+    }
+
+    #[test]
+    fn container_runs_name_the_paths_the_container_sees() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut request = request(temp.path());
+        request.execution = ExecutionMode::Container;
+        let pom = maven_pom("<project/>", &request, &[], &[]).unwrap();
+        assert!(pom.contains("<directory>/workspace/out/build</directory>"));
+        assert!(pom.contains("<reportsDirectory>/workspace/out/pit-reports</reportsDirectory>"));
+        let settings = gradle_settings(&request, &["demo.Price".into()]).unwrap();
+        assert_eq!(settings["project"], "/workspace");
+        assert_eq!(settings["build"], "/workspace/out/build");
+        assert_eq!(settings["reports"], "/workspace/out/pit-reports");
+        assert_eq!(settings["targets"][0], "demo.Price");
     }
 
     fn git(root: &Path, args: &[&str]) {

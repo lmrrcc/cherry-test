@@ -30,6 +30,10 @@ class PitestTest {
     Path root;
 
     private AdapterRequest request(String base) throws IOException {
+        return request(base, ExecutionMode.LOCAL);
+    }
+
+    private AdapterRequest request(String base, ExecutionMode execution) throws IOException {
         var options = new TreeMap<String, tools.jackson.databind.JsonNode>();
         options.put("mutation_tool", JsonNodeFactory.instance.stringNode("pitest"));
         options.put("mutation_build_tool", JsonNodeFactory.instance.stringNode("maven"));
@@ -44,12 +48,31 @@ class PitestTest {
                 root.resolve("pom.xml"),
                 root,
                 root.resolve("output"),
-                ExecutionMode.LOCAL,
+                execution,
                 false,
                 true,
                 List.of(),
                 new TreeMap<>(System.getenv()),
                 options);
+    }
+
+    @Test
+    void container_runs_name_the_paths_the_container_sees() throws IOException {
+        AdapterRequest request = request("main", ExecutionMode.CONTAINER);
+        Files.writeString(request.manifest(), "<project/>");
+        Path temporary = root.resolve("temporary.xml");
+        Pitest.writeMavenPom(request, temporary, List.of("demo.Price"), List.of());
+        assertThat(Files.readString(temporary))
+                .contains("<directory>/workspace/output/build</directory>")
+                .contains("<outputDirectory>/workspace/output/build/classes</outputDirectory>")
+                .contains("<testOutputDirectory>/workspace/output/build/test-classes</testOutputDirectory>")
+                .contains("<reportsDirectory>/workspace/output/pit-reports</reportsDirectory>");
+        Path settings = root.resolve("settings.json");
+        Pitest.writeGradleSettings(request, settings, List.of("demo.Price"));
+        assertThat(Files.readString(settings))
+                .contains("\"project\":\"/workspace\"")
+                .contains("\"build\":\"/workspace/output/build\"")
+                .contains("\"report\":\"/workspace/output/pit-reports\"");
     }
 
     private void git(String... args) throws IOException {

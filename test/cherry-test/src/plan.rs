@@ -206,7 +206,12 @@ fn job(
         manifest: opts.workspace_root.join(&member.manifest_path),
         cwd,
         output,
-        execution: phase_execution(phase, package.execution, opts.config.defaults.execution),
+        execution: phase_execution(
+            phase,
+            &adapter,
+            package.execution,
+            opts.config.defaults.execution,
+        ),
         coverage: phase_collects_coverage(phase, opts.coverage),
         strict: opts.config.defaults.strict,
         args,

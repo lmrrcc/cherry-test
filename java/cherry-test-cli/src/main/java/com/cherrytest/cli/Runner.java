@@ -621,8 +621,9 @@ public final class Runner {
         return defaultAdapter(phase, packageConfig.runtime());
     }
 
-    static ExecutionMode phaseExecution(String phase, @Nullable ExecutionMode configured, ExecutionMode defaultMode) {
-        if (hostCommandPhase(phase)) {
+    static ExecutionMode phaseExecution(
+            String phase, String adapter, @Nullable ExecutionMode configured, ExecutionMode defaultMode) {
+        if (hostCommandPhase(phase) && !adapter.equals("pitest")) {
             return ExecutionMode.LOCAL;
         }
         return configured != null ? configured : defaultMode;

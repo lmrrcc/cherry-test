@@ -58,7 +58,7 @@ class RunnerTest {
     }
 
     @Test
-    void mutation_runs_a_local_command_and_skips_coverage() {
+    void mutation_runs_pitest_where_the_package_runs_and_skips_coverage() {
         PackageConfig maven = packageConfig("maven", ExecutionMode.CONTAINER, PackageRuntime.RUST);
         assertThat(Runner.phaseAdapter("mutation", null, maven)).isEqualTo("pitest");
         assertThat(Runner.phaseAdapter("unit", null, maven)).isEqualTo("maven");
@@ -67,9 +67,11 @@ class RunnerTest {
         PackageConfig node = packageConfig(null, null, PackageRuntime.NODE);
         assertThat(Runner.phaseAdapter("unit", null, node)).isEqualTo("vitest");
         assertThat(Runner.phaseAdapter("mutation", null, node)).isEqualTo("command");
-        assertThat(Runner.phaseExecution("mutation", maven.execution(), ExecutionMode.CONTAINER))
+        assertThat(Runner.phaseExecution("mutation", "pitest", maven.execution(), ExecutionMode.LOCAL))
+                .isEqualTo(ExecutionMode.CONTAINER);
+        assertThat(Runner.phaseExecution("mutation", "command", maven.execution(), ExecutionMode.CONTAINER))
                 .isEqualTo(ExecutionMode.LOCAL);
-        assertThat(Runner.phaseExecution("unit", maven.execution(), ExecutionMode.LOCAL))
+        assertThat(Runner.phaseExecution("unit", "maven", maven.execution(), ExecutionMode.LOCAL))
                 .isEqualTo(ExecutionMode.CONTAINER);
         assertThat(Runner.phaseCollectsCoverage("mutation", true)).isFalse();
         assertThat(Runner.phaseCollectsCoverage("unit", true)).isTrue();
