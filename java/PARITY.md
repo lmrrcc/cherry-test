@@ -26,6 +26,9 @@ that the sample workspaces were clean checkouts of their pinned submodule commit
 | `mini`, project `mini` | `20261016-182000-654bd0` | 136 | identical, exit 0 | 92 of 92 screenshots identical |
 | `mini-java`, project `mini` | `20261016-182315-d18198` | 814 | identical, exit 0 | 52 of 52 screenshots identical |
 
+`mini-java` was the `java` branch of Mini, checked out as `app/mini-java`. Since December 2026 the same Java
+services are the project `mini_java` of `app/mini`; the rows that name `mini-java` are the runs recorded before that.
+
 Both Shop runs report the deliberate `reports_a_price_mismatch` failure. The selected Mini integration
 tests passed against real Docker services: 7 Rust tests and 9 Java tests, with no skips.
 Across the four pairs, 971 report files match byte for byte, and all 1,817 recorded tool calls match the

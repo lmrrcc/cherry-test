@@ -17,7 +17,7 @@ identical reports** for the same project and the same tool outputs.
 | Byte and pixel parity on `app/shop` | see [current validation](PARITY.md#validation-on-2026-10-16) |
 | Byte and pixel parity on `app/mini` | see [current validation](PARITY.md#validation-on-2026-10-16) |
 | `app/shop-java` (Spring Boot 4.1 API, Java adapter) under both CLIs | see [current validation](PARITY.md#validation-on-2026-10-16) |
-| `app/mini-java` (wallet API, Okta mock, Java prices adapter, mock upstream) under both CLIs | see [current validation](PARITY.md#validation-on-2026-10-16) |
+| Project `mini_java` of `app/mini` (wallet API, Okta mock, Java prices adapter, mock upstream) under both CLIs | see [current validation](PARITY.md#validation-on-2026-10-16), recorded when it was the separate `app/mini-java` checkout |
 | Distribution: shaded jar, `java/install.sh`, `cherry-test-java` launcher, `update`, Maven plugin | done |
 
 Every Rust test name has a Java counterpart with the same name; `PARITY.md` maps them and lists the comparison
@@ -106,7 +106,7 @@ java/parity/parity.sh record app/shop    # Rust CLI, real tools, every call capt
 java/parity/parity.sh replay app/shop    # Java CLI, tools answered from the cassette
 java/parity/parity.sh compare app/shop   # terminal, exit code, orchestration and run dir, byte for byte
 java/parity/parity.sh pixels app/shop    # index.html and phases.html, light and dark, desktop and phone
-java/parity/parity.sh record app/mini-java mini   # optional third argument: the CLI filter for both runs
+java/parity/parity.sh record app/mini mini_java   # optional third argument: the CLI filter for both runs
 ```
 
 During recording every external tool (`cargo`, `node`, `pnpm`, `git`, `docker`, `cmake`, `python3`, ...) runs

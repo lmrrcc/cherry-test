@@ -1,15 +1,11 @@
 [submodule "mini"]
 	path = app/mini
 	url = https://github.com/lmrrcc/mini.git
-	branch = mini
+	branch = main
 [submodule "shop"]
 	path = app/shop
 	url = https://github.com/lmrrcc/shop.git
 	branch = main
-[submodule "mini-java"]
-	path = app/mini-java
-	url = https://github.com/lmrrcc/mini.git
-	branch = java
 [submodule "shop-java"]
 	path = app/shop-java
 	url = https://github.com/lmrrcc/shop.git
